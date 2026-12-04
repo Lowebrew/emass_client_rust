@@ -24,17 +24,23 @@ jobs:
   regen-report:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
+      # Maven Central rate-limits runners (HTTP 429), which used to abort the
+      # whole job. Cache the pinned jar by its published SHA-1 so steady-state
+      # runs never hit the network at all.
+      - name: Cache openapi-generator-cli 7.27.0
+        uses: actions/cache@v4
+        with:
+          path: openapi-generator-cli-7.27.0.jar
+          key: openapi-generator-cli-7.27.0-1c5eb64ca278d5b018342b15594353a6569fbc9a
+      # On a cache miss: retry across mirrors with backoff and verify the SHA-1.
       - name: Install openapi-generator-cli 7.27.0
-        run: |
-          curl -fsSL -o openapi-generator-cli-7.27.0.jar \
-            "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/7.27.0/openapi-generator-cli-7.27.0.jar"
-          ls -la openapi-generator-cli-7.27.0.jar
+        run: bash .github/scripts/fetch-openapi-generator.sh
       # Blocking drift guard: regenerate from the COMMITTED custom template +
       # patched generator class and assert byte-for-byte parity (196/196)
       # against the committed client. Catches decay in the template or patch.

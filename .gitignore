@@ -1,6 +1,10 @@
 # Build output
 /target/
 
+# Codegen toolchain: the pinned openapi-generator jar is fetched, never committed
+# (.github/scripts/fetch-openapi-generator.sh drops it in the repo root in CI).
+*.jar
+
 # Local secrets / configuration (never commit these)
 /.env
 *.env.local
